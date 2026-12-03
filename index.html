@@ -3,49 +3,305 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MP4 в MP3</title>
+<title>Загрузчик видео и звука</title>
 <style>
-:root{--bg:#f4f5f8;--fg:#1c2230;--mut:#6b7385;--ac:#3b6cf6;--bar:#dde1ea;--ok:#1e8a52;--err:#c0352b;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#10131a;--fg:#eceff6;--mut:#8f98ad;--ac:#6b93ff;--bar:#2a3040;--ok:#55d08d;--err:#ff8479;color-scheme:dark}}
+:root{
+  --bg:#f7f8fa;
+  --card:#fff;
+  --fg:#1c2230;
+  --mut:#6b7385;
+  --bd:#e3e6ee;
+  --ac:#4a6da8;
+  --ac-hover:#3d5d92;
+  --soft:#eef1f6;
+  --ok:#1e8a52;
+  --err:#c0352b;
+  --radius-card:12px;
+  --radius-btn:10px;
+  --radius-input:10px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1117;
+    --card:#161a22;
+    --fg:#e7eaf1;
+    --mut:#8a93a6;
+    --bd:#262c3a;
+    --ac:#7f9dd4;
+    --ac-hover:#92aee0;
+    --soft:#232a3a;
+    --ok:#55d08d;
+    --err:#ff8479;
+    color-scheme:dark;
+  }
+}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--fg);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{width:100%;max-width:420px;padding:24px 20px;text-align:center}
-h1{font-size:2rem;margin:0 0 8px}
-p{color:var(--mut);margin:0 0 28px}
-.btn{display:block;width:100%;border:0;border-radius:16px;padding:20px;background:var(--ac);color:#fff;font:700 1.2rem system-ui,sans-serif;cursor:pointer}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:480px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.45rem;font-weight:600;margin:0 0 12px;letter-spacing:-.01em}
+
+/* табы */
+.tabs{display:flex;gap:4px;background:var(--bd);border-radius:var(--radius-btn);padding:3px;margin-bottom:14px}
+.tab{flex:1;border:0;border-radius:8px;padding:10px 6px;background:none;color:var(--mut);font:500 .92rem system-ui,sans-serif;cursor:pointer}
+.tab.on{background:var(--card);color:var(--fg)}
+
+/* карточки */
+.card{background:var(--card);border:1px solid var(--bd);border-radius:var(--radius-card);padding:16px;margin-bottom:12px}
+.pane{display:none}.pane.on{display:block}
+
+/* поля */
+input[type=text],input[type=password]{
+  width:100%;border:1px solid var(--bd);background:var(--bg);color:var(--fg);
+  border-radius:var(--radius-input);padding:11px 12px;font:inherit;margin-bottom:10px;
+}
+input:focus{outline:0;border-color:var(--ac)}
+
+/* кнопки */
+.row{display:flex;gap:8px}
+.btn{
+  display:block;width:100%;border:0;border-radius:var(--radius-btn);
+  padding:13px 16px;background:var(--ac);color:#fff;
+  font:600 1rem system-ui,sans-serif;cursor:pointer;text-align:center;
+}
+.btn:hover{background:var(--ac-hover)}
+.btn.alt{
+  background:transparent;color:var(--fg);border:1px solid var(--bd);
+}
+.btn.alt:hover{background:var(--soft)}
 .btn.off{opacity:.5;pointer-events:none}
-input{display:none}
-.bar{height:10px;border-radius:5px;background:var(--bar);overflow:hidden;margin-top:22px;display:none}
-.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .2s}
-#msg{margin-top:14px;min-height:26px}
-#msg.ok{color:var(--ok);font-weight:600}
-#msg.err{color:var(--err);font-weight:600}
-a{display:none;margin-top:10px;color:var(--ac);font-weight:600}
+
+/* текст */
+.sm{font-size:.85rem;color:var(--mut);margin:0 0 12px}
+.lbl{display:block;font-size:.85rem;color:var(--mut);margin:0 0 6px}
+
+/* прогресс */
+.bar{height:4px;border-radius:2px;background:var(--bd);overflow:hidden;margin-top:10px;display:none}
+.bar i{display:block;height:100%;width:0;background:var(--mut);transition:width .2s}
+.bar.ind i{width:35%;animation:ind 1.1s infinite ease-in-out}
+@keyframes ind{0%{margin-left:-35%}100%{margin-left:100%}}
+
+/* сообщения */
+.msg{margin-top:10px;min-height:20px;font-size:.92rem;word-break:break-word}
+.msg.ok{color:var(--ok);font-weight:500}
+.msg.err{color:var(--err);font-weight:500}
+
+/* ссылки результатов */
+.links a{
+  display:block;margin-top:8px;padding:10px 12px;
+  border:1px solid var(--bd);border-radius:8px;
+  color:var(--fg);font-weight:500;text-align:center;text-decoration:none;
+  background:transparent;
+}
+.links a:hover{background:var(--soft)}
+
+input[type=file]{display:none}
+
+/* настройки — тихая сноска, не карточка */
+.cfg{margin-top:4px;font-size:.85rem}
+.cfg summary{
+  cursor:pointer;color:var(--mut);font-weight:500;
+  padding:6px 2px;list-style:none;display:flex;align-items:center;gap:6px;
+}
+.cfg summary::-webkit-details-marker{display:none}
+.cfg summary::before{
+  content:"▸";font-size:.7em;color:var(--mut);transition:transform .15s;
+}
+.cfg[open] summary::before{transform:rotate(90deg)}
+.cfg summary:hover{color:var(--fg)}
+.cfg-body{padding:8px 2px 4px}
+.cfg-body .sm{font-size:.8rem;margin:0 0 10px}
+.cfg-body .lbl{font-size:.78rem;margin:0 0 4px}
+.cfg-body input[type=text],
+.cfg-body input[type=password]{
+  padding:9px 11px;font-size:.9rem;margin-bottom:10px;
+}
+.btn.mini{
+  display:inline-block;width:auto;padding:9px 16px;
+  font-size:.88rem;font-weight:500;
+  background:transparent;color:var(--fg);border:1px solid var(--bd);
+}
+.btn.mini:hover{background:var(--soft)}
+
+/* футер */
+footer{margin-top:28px;padding:0 4px;font-size:.82rem;line-height:1.5;color:var(--mut)}
+footer p{margin:0 0 8px}
+footer a{color:var(--mut);text-decoration:underline;text-underline-offset:2px}
+footer a:hover{color:var(--fg)}
 </style>
 </head>
 <body>
 <main>
-<h1>MP4 в MP3</h1>
-<p>Выбери видео, и MP3 скачается сам. Файл никуда не отправляется.</p>
-<label class="btn" id="btn" for="file">Выбрать видео</label>
-<input type="file" id="file" accept="video/*,audio/*">
-<div class="bar" id="bar"><i id="prog"></i></div>
-<div id="msg"></div>
-<a id="dl">Скачать ещё раз</a>
+<h1>Видео и звук</h1>
+<div class="tabs">
+  <button class="tab on" data-p="file">Файл → MP3</button>
+  <button class="tab" data-p="link">Ссылка</button>
+</div>
+
+<!-- Вкладка 1: файл → MP3 -->
+<div class="pane on" id="p-file">
+  <div class="card">
+    <p class="sm">Выбери видео, и MP3 скачается само. Файл никуда не отправляется, всё делается на устройстве.</p>
+    <label class="btn" id="fbtn" for="file">Выбрать видео</label>
+    <input type="file" id="file" accept="video/*,audio/*">
+    <div class="bar" id="fbar"><i id="fprog"></i></div>
+    <div class="msg" id="fmsg"></div>
+    <div class="links"><a id="fdl" style="display:none">Скачать ещё раз</a></div>
+  </div>
+</div>
+
+<!-- Вкладка 2: ссылка -->
+<div class="pane" id="p-link">
+  <div class="card">
+    <label class="lbl" for="url">Ссылка на материал, который вы вправе скачивать</label>
+    <input type="text" id="url" placeholder="https://..." inputmode="url" autocomplete="off">
+    <div class="row">
+      <button class="btn" id="bVideo">Видео</button>
+      <button class="btn alt" id="bAudio">Звук MP3</button>
+    </div>
+    <div class="bar" id="lbar"><i></i></div>
+    <div class="msg" id="lmsg"></div>
+    <div class="links" id="lres"></div>
+  </div>
+
+  <!-- Настройки вынесены из карточки, стали «сноской» -->
+  <details id="set" class="cfg">
+    <summary>Настройки сервера</summary>
+    <div class="cfg-body">
+      <p class="sm">Адрес своего сервера Cobalt и ключ. Сохраняются только в этом браузере.</p>
+      <label class="lbl" for="srv">Адрес сервера</label>
+      <input type="text" id="srv" placeholder="https://имя.up.railway.app" autocomplete="off">
+      <label class="lbl" for="key">Ключ (если включена проверка)</label>
+      <input type="password" id="key" autocomplete="off">
+      <button class="btn mini" id="bSave">Сохранить</button>
+    </div>
+  </details>
+</div>
+
+<footer>
+  <p>
+    Это экспериментальный образовательный проект, демонстрирующий один из способов
+    создания веб-интерфейса для обработки видео- и аудиоматериалов.
+    Собственный сервер для обработки ссылок проект не предоставляет:
+    для этой функции пользователь указывает совместимый сервер самостоятельно.
+  </p>
+  <p>
+    <a href="https://github.com/raiymbekgh" target="_blank" rel="noopener noreferrer">
+      Исходный код и проекты на GitHub
+    </a>
+  </p>
+  <p>
+    Проект не связан с YouTube, TikTok, Instagram и другими сторонними платформами.
+    Используйте только материалы, которые вы вправе скачивать или обрабатывать.
+    Соблюдайте авторские права и правила соответствующих платформ.
+  </p>
+  <p>
+  Код проекта распространяется по лицензии
+  <a href="https://github.com/raiymbekgh/Test/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT</a>.
+  </p>
+</footer>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
 <script>
 (function(){
-var $=function(i){return document.getElementById(i)},busy=false,url=null;
-function msg(t,c){$('msg').textContent=t;$('msg').className=c||''}
-function prog(p){$('bar').style.display='block';$('prog').style.width=Math.round(p*100)+'%'}
+var $=function(i){return document.getElementById(i)};
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}}
+
+/* вкладки */
+document.querySelectorAll('.tab').forEach(function(t){
+  t.addEventListener('click',function(){
+    document.querySelectorAll('.tab').forEach(function(x){x.classList.toggle('on',x===t)});
+    document.querySelectorAll('.pane').forEach(function(p){p.classList.toggle('on',p.id==='p-'+t.dataset.p)});
+  });
+});
+
+/* настройки (без авто-раскрытия) */
+$('srv').value=store('srv');$('key').value=store('key');
+$('bSave').addEventListener('click',function(){
+  store('srv',$('srv').value.trim());store('key',$('key').value.trim());
+  $('set').open=false;lmsg('Настройки сохранены','ok');wake();
+});
+function lmsg(t,c){$('lmsg').textContent=t;$('lmsg').className='msg '+(c||'')}
+function lbar(on){$('lbar').style.display=on?'block':'none';$('lbar').classList.add('ind')}
+
+/* скачивание по ссылке через Cobalt */
+function server(){
+  var s=($('srv').value||store('srv')).trim().replace(/\/+$/,'');
+  if(s&&!/^https?:\/\//i.test(s))s='https://'+s;
+  return s;
+}
+function wake(){
+  var s=server();
+  if(s)try{fetch(s+'/',{mode:'no-cors',cache:'no-store'}).catch(function(){})}catch(e){}
+}
+wake();
+function openFile(u){
+  var a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';
+  document.body.appendChild(a);a.click();a.remove();
+}
+function addLink(label,u){
+  var a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.textContent=label;
+  $('lres').appendChild(a);
+}
+async function getLink(mode){
+  var link=$('url').value.trim();
+  $('lres').innerHTML='';
+  if(!link){lmsg('Вставь ссылку на видео','err');return}
+  var srv=server();
+  if(!srv){lmsg('Сначала укажи адрес сервера в настройках','err');$('set').open=true;return}
+  var key=($('key').value||store('key')).trim();
+  var headers={'Accept':'application/json','Content-Type':'application/json'};
+  if(key)headers['Authorization']='Api-Key '+key;
+  var body={url:link};
+  if(mode==='audio'){body.downloadMode='audio';body.audioFormat='mp3'}
+  $('bVideo').classList.add('off');$('bAudio').classList.add('off');
+  lmsg('Ищу файл…');lbar(true);
+  try{
+    var r=await fetch(srv+'/',{method:'POST',headers:headers,body:JSON.stringify(body)});
+    var d;try{d=await r.json()}catch(e){d=null}
+    if(!d)throw new Error('Сервер ответил непонятно ('+r.status+')');
+    if(d.status==='error'){
+      var code=d.error&&d.error.code||'';
+      var hint=/auth/.test(code)?'Неверный или не указан ключ.':/unsupported|link/.test(code)?'Эта ссылка не поддерживается.':'';
+      throw new Error((hint||'Сервер не смог получить файл.')+(code?' ('+code+')':''));
+    }
+    if(d.status==='tunnel'||d.status==='redirect'){
+      lmsg('Готово. Скачивание начинается…','ok');
+      addLink('Если скачивание не началось, нажми сюда'+(d.filename?' ('+d.filename+')':''),d.url);
+      openFile(d.url);
+    }else if(d.status==='picker'){
+      lmsg('В ссылке несколько файлов, выбери нужный:','ok');
+      (d.picker||[]).forEach(function(it,i){
+        var t=it.type==='photo'?'Фото':it.type==='gif'?'GIF':'Видео';
+        addLink(t+' '+(i+1),it.url);
+      });
+      if(d.audio)addLink('Звук',d.audio);
+    }else{
+      throw new Error('Неожиданный ответ сервера');
+    }
+  }catch(e){
+    var m=e&&e.message||'';
+    if(e instanceof TypeError||/Failed to fetch|NetworkError|Load failed/i.test(m))
+      m='Не удалось связаться с сервером. Возможно, он просыпается (это занимает около минуты), попробуй ещё раз чуть позже. Проверь также адрес и интернет. Если всё верно, на сервере Cobalt нужно разрешить запросы с адреса твоего сайта (настройка CORS).';
+    lmsg(m||'Что-то пошло не так','err');
+  }
+  lbar(false);
+  $('bVideo').classList.remove('off');$('bAudio').classList.remove('off');
+}
+$('bVideo').addEventListener('click',function(){getLink('auto')});
+$('bAudio').addEventListener('click',function(){getLink('audio')});
+
+/* конвертер файла в MP3 */
+var busy=false,furl=null;
+function fmsg(t,c){$('fmsg').textContent=t;$('fmsg').className='msg '+(c||'')}
+function fprog(p){$('fbar').style.display='block';$('fbar').classList.remove('ind');$('fprog').style.width=Math.round(p*100)+'%'}
 function tick(){return new Promise(function(r){setTimeout(r,0)})}
 function i16(f){var o=new Int16Array(f.length);for(var i=0;i<f.length;i++){var s=Math.max(-1,Math.min(1,f[i]));o[i]=s<0?s*32768:s*32767}return o}
 function readFile(f){
   return new Promise(function(res,rej){
     var r=new FileReader();
-    r.onprogress=function(e){if(e.lengthComputable){var p=e.loaded/e.total;prog(p*0.2);msg('Загрузка файла… '+Math.round(p*100)+'%')}};
+    r.onprogress=function(e){if(e.lengthComputable){var p=e.loaded/e.total;fprog(p*0.2);fmsg('Загрузка файла… '+Math.round(p*100)+'%')}};
     r.onload=function(){res(r.result)};
     r.onerror=function(){rej(new Error('Не удалось прочитать файл'))};
     r.readAsArrayBuffer(f);
@@ -54,12 +310,12 @@ function readFile(f){
 $('file').addEventListener('change',async function(e){
   var f=e.target.files[0];e.target.value='';
   if(!f||busy)return;
-  busy=true;$('btn').classList.add('off');$('dl').style.display='none';
+  busy=true;$('fbtn').classList.add('off');$('fdl').style.display='none';
   try{
     if(typeof lamejs==='undefined')throw new Error('Не загрузился кодировщик. Проверь интернет и обнови страницу.');
-    prog(0);
+    fprog(0);
     var buf=await readFile(f);
-    msg('Достаю звук…');prog(0.25);await tick();
+    fmsg('Достаю звук…');fprog(0.25);await tick();
     var Ctx=window.AudioContext||window.webkitAudioContext,ctx=new Ctx(),ab;
     try{ab=await ctx.decodeAudioData(buf)}
     catch(x){throw new Error('Не удалось достать звук. В видео нет звука или формат не поддерживается.')}
@@ -69,21 +325,21 @@ $('file').addEventListener('change',async function(e){
     for(var i=0;i<tot;i+=blk){
       var d=R?enc.encodeBuffer(L.subarray(i,i+blk),R.subarray(i,i+blk)):enc.encodeBuffer(L.subarray(i,i+blk));
       if(d.length)parts.push(new Uint8Array(d));
-      prog(0.3+0.7*i/tot);msg('Конвертирую… '+Math.round(i/tot*100)+'%');await tick();
+      fprog(0.3+0.7*i/tot);fmsg('Конвертирую… '+Math.round(i/tot*100)+'%');await tick();
     }
     var end=enc.flush();if(end.length)parts.push(new Uint8Array(end));
     var blob=new Blob(parts,{type:'audio/mpeg'});
-    if(url)URL.revokeObjectURL(url);
-    url=URL.createObjectURL(blob);
+    if(furl)URL.revokeObjectURL(furl);
+    furl=URL.createObjectURL(blob);
     var name=(f.name.replace(/\.[^.]+$/,'')||'audio')+'.mp3';
-    $('dl').href=url;$('dl').download=name;
-    prog(1);msg('Готово: '+name,'ok');
-    $('dl').style.display='inline-block';
-    $('dl').click();
+    $('fdl').href=furl;$('fdl').download=name;
+    fprog(1);fmsg('Готово: '+name,'ok');
+    $('fdl').style.display='block';
+    $('fdl').click();
   }catch(x){
-    msg(x.message||'Что-то пошло не так','err');$('bar').style.display='none';
+    fmsg(x.message||'Что-то пошло не так','err');$('fbar').style.display='none';
   }
-  busy=false;$('btn').classList.remove('off');
+  busy=false;$('fbtn').classList.remove('off');
 });
 })();
 </script>
