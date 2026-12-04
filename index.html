@@ -71,7 +71,6 @@ input:focus{outline:0;border-color:var(--ac)}
 .btn.alt:hover{background:var(--soft)}
 .btn.off{opacity:.5;pointer-events:none}
 
-/* текст */
 .sm{font-size:.85rem;color:var(--mut);margin:0 0 12px}
 .lbl{display:block;font-size:.85rem;color:var(--mut);margin:0 0 6px}
 
@@ -97,7 +96,6 @@ input:focus{outline:0;border-color:var(--ac)}
 
 input[type=file]{display:none}
 
-/* настройки — тихая сноска, не карточка */
 .cfg{margin-top:4px;font-size:.85rem}
 .cfg summary{
   cursor:pointer;color:var(--mut);font-weight:500;
@@ -138,7 +136,7 @@ footer a:hover{color:var(--fg)}
   <button class="tab" data-p="link">Ссылка</button>
 </div>
 
-<!-- Вкладка 1: файл → MP3 -->
+<!-- Вкладка 1 -->
 <div class="pane on" id="p-file">
   <div class="card">
     <p class="sm">Выбери видео, и MP3 скачается само. Файл никуда не отправляется, всё делается на устройстве.</p>
@@ -150,7 +148,7 @@ footer a:hover{color:var(--fg)}
   </div>
 </div>
 
-<!-- Вкладка 2: ссылка -->
+<!-- Вкладка 2 -->
 <div class="pane" id="p-link">
   <div class="card">
     <label class="lbl" for="url">Ссылка на материал, который вы вправе скачивать</label>
@@ -163,14 +161,13 @@ footer a:hover{color:var(--fg)}
     <div class="msg" id="lmsg"></div>
     <div class="links" id="lres"></div>
   </div>
-
-  <!-- Настройки вынесены из карточки, стали «сноской» -->
+  
   <details id="set" class="cfg">
     <summary>Настройки сервера</summary>
     <div class="cfg-body">
       <p class="sm">Адрес своего сервера Cobalt и ключ. Сохраняются только в этом браузере.</p>
       <label class="lbl" for="srv">Адрес сервера</label>
-      <input type="text" id="srv" placeholder="https://" autocomplete="off">
+      <input type="text" id="srv" placeholder="https://имя.up.railway.app" autocomplete="off">
       <label class="lbl" for="key">Ключ (если включена проверка)</label>
       <input type="password" id="key" autocomplete="off">
       <button class="btn mini" id="bSave">Сохранить</button>
@@ -208,7 +205,6 @@ footer a:hover{color:var(--fg)}
 var $=function(i){return document.getElementById(i)};
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}}
 
-/* вкладки */
 document.querySelectorAll('.tab').forEach(function(t){
   t.addEventListener('click',function(){
     document.querySelectorAll('.tab').forEach(function(x){x.classList.toggle('on',x===t)});
@@ -216,11 +212,10 @@ document.querySelectorAll('.tab').forEach(function(t){
   });
 });
 
-/* настройки (без авто-раскрытия) */
 $('srv').value=store('srv');$('key').value=store('key');
 $('bSave').addEventListener('click',function(){
   store('srv',$('srv').value.trim());store('key',$('key').value.trim());
-  $('set').open=false;lmsg('Настройки сохранены','ok');wake();
+  $('set').open=false;lmsg('Сохранено','ok');wake();
 });
 function lmsg(t,c){$('lmsg').textContent=t;$('lmsg').className='msg '+(c||'')}
 function lbar(on){$('lbar').style.display=on?'block':'none';$('lbar').classList.add('ind')}
@@ -247,9 +242,9 @@ function addLink(label,u){
 async function getLink(mode){
   var link=$('url').value.trim();
   $('lres').innerHTML='';
-  if(!link){lmsg('Вставь ссылку на видео','err');return}
+  if(!link){lmsg('Ссылку на видео','err');return}
   var srv=server();
-  if(!srv){lmsg('Сначала укажи адрес сервера в настройках','err');$('set').open=true;return}
+  if(!srv){lmsg('Нужен сервер (его здесь нет)','err');$('set').open=true;return}
   var key=($('key').value||store('key')).trim();
   var headers={'Accept':'application/json','Content-Type':'application/json'};
   if(key)headers['Authorization']='Api-Key '+key;
@@ -263,15 +258,15 @@ async function getLink(mode){
     if(!d)throw new Error('Сервер ответил непонятно ('+r.status+')');
     if(d.status==='error'){
       var code=d.error&&d.error.code||'';
-      var hint=/auth/.test(code)?'Неверный или не указан ключ.':/unsupported|link/.test(code)?'Эта ссылка не поддерживается.':'';
-      throw new Error((hint||'Сервер не смог получить файл.')+(code?' ('+code+')':''));
+      var hint=/auth/.test(code)?'Неверный/нет ключа.':/unsupported|link/.test(code)?'Эта ссылка не поддерживается.':'';
+      throw new Error((hint||'Сервер не получить файл.')+(code?' ('+code+')':''));
     }
     if(d.status==='tunnel'||d.status==='redirect'){
-      lmsg('Готово. Скачивание начинается…','ok');
-      addLink('Если скачивание не началось, нажми сюда'+(d.filename?' ('+d.filename+')':''),d.url);
+      lmsg('Начало скачивания...','ok');
+      addLink('Скачивание не началось'+(d.filename?' ('+d.filename+')':''),d.url);
       openFile(d.url);
     }else if(d.status==='picker'){
-      lmsg('В ссылке несколько файлов, выбери нужный:','ok');
+      lmsg('Несколько файлов, выберите нужный:','ok');
       (d.picker||[]).forEach(function(it,i){
         var t=it.type==='photo'?'Фото':it.type==='gif'?'GIF':'Видео';
         addLink(t+' '+(i+1),it.url);
@@ -283,7 +278,7 @@ async function getLink(mode){
   }catch(e){
     var m=e&&e.message||'';
     if(e instanceof TypeError||/Failed to fetch|NetworkError|Load failed/i.test(m))
-      m='Не удалось связаться с сервером. Возможно, он просыпается (это занимает около минуты), попробуй ещё раз чуть позже. Проверь также адрес и интернет. Если всё верно, на сервере Cobalt нужно разрешить запросы с адреса твоего сайта (настройка CORS).';
+      m='Нет связи с сервером.';
     lmsg(m||'Что-то пошло не так','err');
   }
   lbar(false);
@@ -312,10 +307,10 @@ $('file').addEventListener('change',async function(e){
   if(!f||busy)return;
   busy=true;$('fbtn').classList.add('off');$('fdl').style.display='none';
   try{
-    if(typeof lamejs==='undefined')throw new Error('Не загрузился кодировщик. Проверь интернет и обнови страницу.');
+    if(typeof lamejs==='undefined')throw new Error('Не удалось загрузить кодировщик. Проверьте интернет и обновите страницу.');
     fprog(0);
     var buf=await readFile(f);
-    fmsg('Достаю звук…');fprog(0.25);await tick();
+    fmsg('Извлечение звука…');fprog(0.25);await tick();
     var Ctx=window.AudioContext||window.webkitAudioContext,ctx=new Ctx(),ab;
     try{ab=await ctx.decodeAudioData(buf)}
     catch(x){throw new Error('Не удалось достать звук. В видео нет звука или формат не поддерживается.')}
@@ -325,7 +320,7 @@ $('file').addEventListener('change',async function(e){
     for(var i=0;i<tot;i+=blk){
       var d=R?enc.encodeBuffer(L.subarray(i,i+blk),R.subarray(i,i+blk)):enc.encodeBuffer(L.subarray(i,i+blk));
       if(d.length)parts.push(new Uint8Array(d));
-      fprog(0.3+0.7*i/tot);fmsg('Конвертирую… '+Math.round(i/tot*100)+'%');await tick();
+      fprog(0.3+0.7*i/tot);fmsg('Конвертация… '+Math.round(i/tot*100)+'%');await tick();
     }
     var end=enc.flush();if(end.length)parts.push(new Uint8Array(end));
     var blob=new Blob(parts,{type:'audio/mpeg'});
